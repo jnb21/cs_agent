@@ -2,7 +2,7 @@ import pytest
 
 from agent import handle_message
 from helpers import fake_client
-from workflows import Outcome
+from workflows.result import Outcome
 
 TWO_REQUESTS = """{"requests": [
     {"intent": "order_status", "order_number": "123"},

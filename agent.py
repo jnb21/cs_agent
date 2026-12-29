@@ -6,7 +6,7 @@ import anthropic
 
 from classifier import ClassificationError, classify
 from router import HandledRequest, route
-from workflows import Outcome, WorkflowResult
+from workflows.result import Outcome, WorkflowResult
 
 logger = logging.getLogger(__name__)
 

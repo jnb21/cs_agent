@@ -1,5 +1,6 @@
 from schemas import Intent, Request
-from workflows import Outcome, order_status
+from workflows.order_status import order_status
+from workflows.result import Outcome
 
 
 def test_found_order_returns_its_status():
