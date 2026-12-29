@@ -1,9 +1,10 @@
 import pytest
 
-from reply import TEMPLATES, template_reply
+from helpers import fake_client
+from reply import TEMPLATES, template_reply, write_reply
 from router import HandledRequest
 from schemas import Intent, Request
-from workflows.result import Outcome, WorkflowResult
+from workflows.result import HandoffReason, Outcome, WorkflowResult
 
 
 def handled(outcome, number=None, status=None):
@@ -49,3 +50,40 @@ def test_missing_order_number_never_shows_as_none():
 
     for item in (not_classified, handled(Outcome.NEEDS_HUMAN)):
         assert template_reply([item]) == "I've passed your message to a colleague."
+
+
+def test_reply_from_claude_is_used():
+    client, _ = fake_client(("Good news, order 123 has shipped!", "end_turn"))
+
+    reply = write_reply("Hi", [handled(Outcome.FOUND, "123", "shipped")], client)
+
+    assert reply == "Good news, order 123 has shipped!"
+
+
+def test_claude_gets_the_facts_but_no_internal_details():
+    client, sent = fake_client(("ok", "end_turn"))
+    crashed = HandledRequest(
+        request=Request(intent=Intent.REFUND, order_number="342"),
+        result=WorkflowResult(
+            outcome=Outcome.NEEDS_HUMAN, handoff_reason=HandoffReason.WORKFLOW_FAILED
+        ),
+    )
+
+    write_reply("Refund order 342", [crashed], client)
+
+    content = sent[0]["messages"][0]["content"]
+    assert "Refund order 342" in content
+    assert template_reply([crashed]) in content
+    assert "workflow_failed" not in content
+
+
+@pytest.mark.parametrize(
+    "bad_reply",
+    [401, ("", "refusal"), ("Your order 1", "max_tokens"), (" ", "end_turn")],
+    ids=["API error", "refusal", "cut short", "blank"],
+)
+def test_template_is_used_when_claude_fails(bad_reply):
+    client, _ = fake_client(bad_reply)
+    results = [handled(Outcome.FOUND, "123", "shipped")]
+
+    assert write_reply("Hi", results, client) == template_reply(results)
