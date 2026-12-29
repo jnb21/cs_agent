@@ -12,20 +12,21 @@ def test_each_request_gets_a_result_in_order():
         ]
     )
 
-    results = route(message, "cust_1")
+    handled = route(message, "cust_1")
 
-    assert [r.outcome for r in results] == [
+    assert [h.result.outcome for h in handled] == [
         Outcome.FOUND,
         Outcome.NEEDS_ORDER_NUMBER,
     ]
+    assert [h.request for h in handled] == message.requests
 
 
 def test_intent_without_a_workflow_goes_to_a_human():
     message = MessageResult(requests=[Request(intent=Intent.OTHER)])
 
-    results = route(message, "cust_1")
+    handled = route(message, "cust_1")
 
-    assert [r.outcome for r in results] == [Outcome.NEEDS_HUMAN]
+    assert [h.result.outcome for h in handled] == [Outcome.NEEDS_HUMAN]
 
 
 def test_crash_does_not_stop_the_next_request(monkeypatch, caplog):
@@ -40,7 +41,8 @@ def test_crash_does_not_stop_the_next_request(monkeypatch, caplog):
         ]
     )
 
-    results = route(message, "cust_1")
+    handled = route(message, "cust_1")
 
-    assert [r.outcome for r in results] == [Outcome.NEEDS_HUMAN, Outcome.FOUND]
+    assert [h.result.outcome for h in handled] == [Outcome.NEEDS_HUMAN, Outcome.FOUND]
+    assert [h.request for h in handled] == message.requests
     assert "database down" in caplog.text  # the team can see what broke

@@ -5,7 +5,7 @@ import logging
 import anthropic
 
 from classifier import ClassificationError, classify
-from router import route
+from router import HandledRequest, route
 from workflows import Outcome, WorkflowResult
 
 logger = logging.getLogger(__name__)
@@ -13,8 +13,8 @@ logger = logging.getLogger(__name__)
 
 def handle_message(
     message: str, customer_id: str, client: anthropic.Anthropic
-) -> list[WorkflowResult]:
-    """Return one result for each thing the customer asked for.
+) -> list[HandledRequest]:
+    """Return each thing the customer asked for, with what happened to it.
 
     customer_id comes from the login session, never from the message.
     """
@@ -22,5 +22,6 @@ def handle_message(
         message_result = classify(message, client)
     except (ClassificationError, anthropic.APIError):
         logger.exception("could not classify the message")
-        return [WorkflowResult(outcome=Outcome.NEEDS_HUMAN)]
+        result = WorkflowResult(outcome=Outcome.NEEDS_HUMAN)
+        return [HandledRequest(request=None, result=result)]
     return route(message_result, customer_id)

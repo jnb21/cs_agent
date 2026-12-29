@@ -2,7 +2,9 @@
 
 import logging
 
-from schemas import Intent, MessageResult
+from pydantic import BaseModel
+
+from schemas import Intent, MessageResult, Request
 from workflows import Outcome, WorkflowResult, human_handoff, order_status
 
 logger = logging.getLogger(__name__)
@@ -13,18 +15,26 @@ WORKFLOWS = {
 }
 
 
-def route(message_result: MessageResult, customer_id: str) -> list[WorkflowResult]:
-    """Return one result per request, in the same order.
+class HandledRequest(BaseModel):
+    """A request together with what happened to it."""
+
+    request: Request | None  # None when the message could not be classified
+    result: WorkflowResult
+
+
+def route(message_result: MessageResult, customer_id: str) -> list[HandledRequest]:
+    """Handle each request, keeping the order the customer used.
 
     customer_id comes from the login session, never from the message.
     """
-    results = []
+    handled = []
     for request in message_result.requests:
         workflow = WORKFLOWS.get(request.intent, human_handoff)
         try:
-            results.append(workflow(request, customer_id))
+            result = workflow(request, customer_id)
         except Exception:
             # One broken workflow must not stop the customer's other requests.
             logger.exception("workflow failed for intent %s", request.intent.value)
-            results.append(WorkflowResult(outcome=Outcome.NEEDS_HUMAN))
-    return results
+            result = WorkflowResult(outcome=Outcome.NEEDS_HUMAN)
+        handled.append(HandledRequest(request=request, result=result))
+    return handled

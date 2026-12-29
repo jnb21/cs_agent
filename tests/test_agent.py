@@ -13,10 +13,11 @@ TWO_REQUESTS = """{"requests": [
 def test_message_goes_all_the_way_to_results():
     client, _ = fake_client((TWO_REQUESTS, "end_turn"))
 
-    results = handle_message("Where is order 123? Also...", "cust_1", client)
+    handled = handle_message("Where is order 123? Also...", "cust_1", client)
 
-    assert [r.outcome for r in results] == [Outcome.FOUND, Outcome.NEEDS_HUMAN]
-    assert results[0].order_status == "shipped"
+    assert [h.result.outcome for h in handled] == [Outcome.FOUND, Outcome.NEEDS_HUMAN]
+    assert handled[0].request.order_number == "123"
+    assert handled[0].result.order_status == "shipped"
 
 
 @pytest.mark.parametrize(
@@ -25,7 +26,8 @@ def test_message_goes_all_the_way_to_results():
 def test_customer_goes_to_a_human_when_claude_fails(reply, caplog):
     client, _ = fake_client(reply)
 
-    results = handle_message("Where is order 123?", "cust_1", client)
+    handled = handle_message("Where is order 123?", "cust_1", client)
 
-    assert [r.outcome for r in results] == [Outcome.NEEDS_HUMAN]
+    assert [h.result.outcome for h in handled] == [Outcome.NEEDS_HUMAN]
+    assert handled[0].request is None
     assert "could not classify" in caplog.text
