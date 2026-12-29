@@ -20,6 +20,7 @@ class Outcome(str, Enum):
     FOUND = "found"
     NOT_FOUND = "not_found"  # also used for another customer's order
     NEEDS_ORDER_NUMBER = "needs_order_number"
+    NEEDS_HUMAN = "needs_human"
 
 
 class WorkflowResult(BaseModel):
@@ -40,3 +41,8 @@ def order_status(request: Request, customer_id: str) -> WorkflowResult:
         return WorkflowResult(outcome=Outcome.NOT_FOUND)
 
     return WorkflowResult(outcome=Outcome.FOUND, order_status=order["status"])
+
+
+def human_handoff(request: Request, customer_id: str) -> WorkflowResult:
+    """Used when no workflow can handle the request."""
+    return WorkflowResult(outcome=Outcome.NEEDS_HUMAN)
