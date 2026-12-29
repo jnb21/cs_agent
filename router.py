@@ -5,7 +5,9 @@ import logging
 from pydantic import BaseModel
 
 from schemas import Intent, MessageResult, Request
-from workflows import Outcome, WorkflowResult, human_handoff, order_status
+from workflows.human_handoff import human_handoff
+from workflows.order_status import order_status
+from workflows.result import Outcome, WorkflowResult
 
 logger = logging.getLogger(__name__)
 

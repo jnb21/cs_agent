@@ -1,7 +1,7 @@
 import router
 from router import route
 from schemas import Intent, MessageResult, Request
-from workflows import Outcome
+from workflows.result import Outcome
 
 
 def test_each_request_gets_a_result_in_order():
