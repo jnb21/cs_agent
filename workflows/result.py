@@ -14,8 +14,17 @@ class Outcome(str, Enum):
     NEEDS_HUMAN = "needs_human"
 
 
+class HandoffReason(str, Enum):
+    """Why a person has to take over."""
+
+    NO_WORKFLOW = "no_workflow"  # understood, but we have not built it
+    WORKFLOW_FAILED = "workflow_failed"  # a workflow crashed
+    NOT_CLASSIFIED = "not_classified"  # Claude gave no usable result
+
+
 class WorkflowResult(BaseModel):
     """What every workflow returns."""
 
     outcome: Outcome
     order_status: str | None = None
+    handoff_reason: HandoffReason | None = None  # set when outcome is NEEDS_HUMAN

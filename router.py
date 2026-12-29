@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from schemas import Intent, MessageResult, Request
 from workflows.human_handoff import human_handoff
 from workflows.order_status import order_status
-from workflows.result import Outcome, WorkflowResult
+from workflows.result import HandoffReason, Outcome, WorkflowResult
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +37,9 @@ def route(message_result: MessageResult, customer_id: str) -> list[HandledReques
         except Exception:
             # One broken workflow must not stop the customer's other requests.
             logger.exception("workflow failed for intent %s", request.intent.value)
-            result = WorkflowResult(outcome=Outcome.NEEDS_HUMAN)
+            result = WorkflowResult(
+                outcome=Outcome.NEEDS_HUMAN,
+                handoff_reason=HandoffReason.WORKFLOW_FAILED,
+            )
         handled.append(HandledRequest(request=request, result=result))
     return handled
