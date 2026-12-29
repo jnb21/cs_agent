@@ -23,6 +23,7 @@ class Intent(str, Enum):
     ORDER_STATUS = "order_status"  # asks where the order is
     ORDER_NOT_RECEIVED = "order_not_received"  # says it never arrived
     POLICY_QUESTION = "policy_question"
+    HUMAN_AGENT = "human_agent"  # asks to speak to a person
     OTHER = "other"  # understood, but not something we handle
     UNCLEAR = "unclear"  # not understood
 
