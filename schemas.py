@@ -22,6 +22,7 @@ class Intent(str, Enum):
     CANCEL = "cancel"
     ORDER_STATUS = "order_status"  # asks where the order is
     ORDER_NOT_RECEIVED = "order_not_received"  # says it never arrived
+    ITEM_PROBLEM = "item_problem"  # broken or wrong item, no outcome named
     POLICY_QUESTION = "policy_question"
     HUMAN_AGENT = "human_agent"  # asks to speak to a person
     OTHER = "other"  # understood, but not something we handle

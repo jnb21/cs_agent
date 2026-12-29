@@ -9,7 +9,7 @@ import anthropic
 import httpx2
 import pytest
 
-from classifier import ClassificationError, classify
+from classifier import INSTRUCTIONS, ClassificationError, classify
 from schemas import Intent
 
 GOOD = '{"requests": [{"intent": "refund", "order_number": "1042", "reason": null}]}'
@@ -52,6 +52,11 @@ def fake_client(*replies):
         ),
     )
     return client, sent
+
+
+@pytest.mark.parametrize("intent", list(Intent))
+def test_every_intent_is_explained_to_claude(intent):
+    assert f"- {intent.value}: " in INSTRUCTIONS
 
 
 def test_good_reply_becomes_a_result():

@@ -34,18 +34,19 @@ Choosing the intent
 - order_status: asks where an order is or when it will arrive.
 - order_not_received: says an order never arrived, or is marked delivered but
   is not there, without naming an outcome.
+- item_problem: says an item is broken, wrong or otherwise not as expected,
+  without naming an outcome.
 - policy_question: asks about the store's rules, not about a specific action.
 - human_agent: asks to speak to a person.
 - other: the message is clear, but none of the intents above fit.
-- unclear: you cannot tell what the customer wants. This includes a customer
-  who describes a problem, such as a broken item, without saying what they want
-  done. Still give the reason if they state one.
+- unclear: you cannot tell what the message is about.
 
 If the customer names an outcome (refund, return, replacement or cancel), use
 that intent and put the problem in the reason.
 
 Order number and reason
-- Copy the order number exactly as written. If none is given, use null.
+- Copy the order number as written, but leave out a leading "#". If none is
+  given, use null.
 - Give a reason only if the customer states one; otherwise use null. Never
   guess either value.
 - If one order number clearly applies to several requests, repeat it on each.
