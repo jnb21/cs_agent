@@ -8,7 +8,7 @@ import pytest
 
 from classifier import INSTRUCTIONS, ClassificationError, classify
 from helpers import fake_client
-from schemas import Intent
+from schemas import Intent, PolicyTopic
 
 GOOD = '{"requests": [{"intent": "refund", "order_number": "1042", "reason": null}]}'
 BAD = '{"requests": [{"intent": "banana"}]}'
@@ -17,6 +17,11 @@ BAD = '{"requests": [{"intent": "banana"}]}'
 @pytest.mark.parametrize("intent", list(Intent))
 def test_every_intent_is_explained_to_claude(intent):
     assert f"- {intent.value}: " in INSTRUCTIONS
+
+
+@pytest.mark.parametrize("topic", list(PolicyTopic))
+def test_every_policy_topic_is_explained_to_claude(topic):
+    assert f"- {topic.value}: " in INSTRUCTIONS
 
 
 def test_good_reply_becomes_a_result():

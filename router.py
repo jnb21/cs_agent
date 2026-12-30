@@ -5,8 +5,12 @@ import logging
 from pydantic import BaseModel
 
 from schemas import Intent, MessageResult, Request
+from workflows.ask_details import ask_details
+from workflows.cancel import cancel
 from workflows.human_handoff import human_handoff
+from workflows.order_review import order_review
 from workflows.order_status import order_status
+from workflows.policy_question import policy_question
 from workflows.result import HandoffReason, Outcome, WorkflowResult
 
 logger = logging.getLogger(__name__)
@@ -14,6 +18,15 @@ logger = logging.getLogger(__name__)
 # Intents missing from here go to human_handoff.
 WORKFLOWS = {
     Intent.ORDER_STATUS: order_status,
+    Intent.REFUND: order_review,
+    Intent.RETURN: order_review,
+    Intent.REPLACEMENT: order_review,
+    Intent.ORDER_NOT_RECEIVED: order_review,
+    Intent.ITEM_PROBLEM: order_review,
+    Intent.CANCEL: cancel,
+    Intent.POLICY_QUESTION: policy_question,
+    Intent.HUMAN_AGENT: human_handoff,
+    Intent.UNCLEAR: ask_details,
 }
 
 

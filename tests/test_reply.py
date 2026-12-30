@@ -87,3 +87,12 @@ def test_template_is_used_when_claude_fails(bad_reply):
     results = [handled(Outcome.FOUND, "123", "shipped")]
 
     assert write_reply("Hi", results, client) == template_reply(results)
+
+
+def test_policy_is_given_word_for_word():
+    item = HandledRequest(
+        request=Request(intent=Intent.POLICY_QUESTION),
+        result=WorkflowResult(outcome=Outcome.POLICY_FOUND, policy="30 days."),
+    )
+
+    assert template_reply([item]) == "30 days."

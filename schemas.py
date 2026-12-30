@@ -39,6 +39,15 @@ class Reason(str, Enum):
     OTHER = "other"
 
 
+class PolicyTopic(str, Enum):
+    """Which store rule a policy question is about."""
+
+    RETURNS = "returns"
+    REFUNDS = "refunds"
+    DELIVERY = "delivery"
+    CANCELLATION = "cancellation"
+
+
 class Request(BaseModel):
     """One thing the customer is asking for."""
 
@@ -48,6 +57,7 @@ class Request(BaseModel):
     # Optional so the model is never pushed to invent a value.
     order_number: str | None = Field(default=None, min_length=1)
     reason: Reason | None = None
+    policy_topic: PolicyTopic | None = None  # only for POLICY_QUESTION
 
 
 class MessageResult(BaseModel):
