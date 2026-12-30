@@ -7,6 +7,7 @@ import anthropic
 import pytest
 
 from classifier import INSTRUCTIONS, ClassificationError, classify
+from conversations import Exchange
 from helpers import fake_client
 from schemas import Intent, PolicyTopic
 
@@ -32,6 +33,35 @@ def test_good_reply_becomes_a_result():
     assert result.requests[0].intent is Intent.REFUND
     assert result.requests[0].order_number == "1042"
     assert sent[0]["messages"] == [{"role": "user", "content": "Refund order 1042"}]
+
+
+def test_history_is_sent_in_order_and_apart_from_the_newest_message():
+    client, sent = fake_client((GOOD, "end_turn"))
+    history = [
+        Exchange(customer_id="cust_1", message="Hi", reply="How can I help?"),
+        Exchange(customer_id="cust_1", message="A refund", reply="Which order?"),
+    ]
+
+    classify("1042", client, history)
+
+    assert sent[0]["messages"][0]["content"] == """\
+<earlier_conversation>
+<customer>
+Hi
+</customer>
+<our_reply>
+How can I help?
+</our_reply>
+<customer>
+A refund
+</customer>
+<our_reply>
+Which order?
+</our_reply>
+</earlier_conversation>
+<newest_message>
+1042
+</newest_message>"""
 
 
 def test_blank_message_is_unclear_without_calling_claude():
