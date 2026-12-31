@@ -1,3 +1,5 @@
+import pytest
+
 import router
 from router import route
 from schemas import Intent, MessageResult, Request
@@ -28,6 +30,29 @@ def test_intent_without_a_workflow_goes_to_a_human():
 
     assert [h.result.outcome for h in handled] == [Outcome.NEEDS_HUMAN]
     assert handled[0].result.handoff_reason is HandoffReason.NO_WORKFLOW
+
+
+@pytest.mark.parametrize(
+    ("intent", "outcome", "reason"),
+    [
+        (Intent.REFUND, Outcome.NEEDS_HUMAN, HandoffReason.NEEDS_APPROVAL),
+        (Intent.RETURN, Outcome.NEEDS_HUMAN, HandoffReason.NEEDS_APPROVAL),
+        (Intent.REPLACEMENT, Outcome.NEEDS_HUMAN, HandoffReason.NEEDS_APPROVAL),
+        (Intent.ORDER_NOT_RECEIVED, Outcome.NEEDS_HUMAN, HandoffReason.NEEDS_APPROVAL),
+        (Intent.ITEM_PROBLEM, Outcome.NEEDS_HUMAN, HandoffReason.NEEDS_APPROVAL),
+        (Intent.CANCEL, Outcome.TOO_LATE_TO_CANCEL, None),
+        (Intent.HUMAN_AGENT, Outcome.NEEDS_HUMAN, HandoffReason.CUSTOMER_ASKED),
+        (Intent.POLICY_QUESTION, Outcome.NEEDS_HUMAN, HandoffReason.NO_WORKFLOW),
+        (Intent.UNCLEAR, Outcome.NEEDS_DETAILS, None),
+    ],
+)
+def test_each_intent_reaches_its_workflow(intent, outcome, reason):
+    message = MessageResult(requests=[Request(intent=intent, order_number="342")])
+
+    [handled] = route(message, "cust_1")
+
+    assert handled.result.outcome is outcome
+    assert handled.result.handoff_reason is reason
 
 
 def test_crash_does_not_stop_the_next_request(monkeypatch, caplog):
