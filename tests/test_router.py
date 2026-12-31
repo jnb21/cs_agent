@@ -43,13 +43,15 @@ def test_intent_without_a_workflow_goes_to_a_human():
         (Intent.CANCEL, Outcome.TOO_LATE_TO_CANCEL, None),
         (Intent.HUMAN_AGENT, Outcome.NEEDS_HUMAN, HandoffReason.CUSTOMER_ASKED),
         (Intent.POLICY_QUESTION, Outcome.NEEDS_HUMAN, HandoffReason.NO_WORKFLOW),
+        (Intent.REQUEST_STATUS, Outcome.NO_EARLIER_REQUEST, None),
+        (Intent.NO_REQUEST, Outcome.NO_REQUEST, None),
         (Intent.UNCLEAR, Outcome.NEEDS_DETAILS, None),
     ],
 )
-def test_each_intent_reaches_its_workflow(intent, outcome, reason):
+def test_each_intent_reaches_its_workflow(intent, outcome, reason, tmp_path):
     message = MessageResult(requests=[Request(intent=intent, order_number="342")])
 
-    [handled] = route(message, "cust_1")
+    [handled] = route(message, "cust_1", tmp_path / "tickets.db")
 
     assert handled.result.outcome is outcome
     assert handled.result.handoff_reason is reason

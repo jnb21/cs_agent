@@ -40,10 +40,12 @@ def handle_message(
     customer_id comes from the login session, never from the message.
     """
     history = load_history(customer_id, conversations_file)
-    handled = classify_and_route(message, customer_id, client, history)
+    handled = classify_and_route(message, customer_id, client, history, tickets_file)
     for item in handled:
         if item.result.outcome is Outcome.NEEDS_HUMAN:
-            save_ticket(make_ticket(item, message, customer_id), tickets_file)
+            ticket = make_ticket(item, message, customer_id, history)
+            if not save_ticket(ticket, tickets_file):
+                item.result = WorkflowResult(outcome=Outcome.ALREADY_OPEN)
     # After the tickets: the reply says a request was passed on, so it must be true.
     reply = write_reply(message, handled, client)
     remember(
@@ -76,6 +78,7 @@ def classify_and_route(
     customer_id: str,
     client: anthropic.Anthropic,
     history: Sequence[Exchange],
+    tickets_file: Path,
 ) -> list[HandledRequest]:
     """Run each request's workflow. If Claude fails, a person is needed."""
     try:
@@ -83,13 +86,16 @@ def classify_and_route(
     except (ClassificationError, anthropic.APIError):
         logger.exception("could not classify the message")
         return [HandledRequest(request=None, result=NOT_CLASSIFIED)]
-    return route(message_result, customer_id)
+    return route(message_result, customer_id, tickets_file)
 
 
-def make_ticket(item: HandledRequest, message: str, customer_id: str) -> Ticket:
+def make_ticket(
+    item: HandledRequest, message: str, customer_id: str, history: Sequence[Exchange]
+) -> Ticket:
     return Ticket(
         customer_id=customer_id,
         message=message,
         reason=item.result.handoff_reason,
         request=item.request,
+        history=list(history),
     )

@@ -3,4 +3,5 @@ __pycache__/
 .pytest_cache/
 .env
 tickets.jsonl
+tickets.db
 conversations.jsonl
