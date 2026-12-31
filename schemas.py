@@ -24,7 +24,9 @@ class Intent(str, Enum):
     ORDER_NOT_RECEIVED = "order_not_received"  # says it never arrived
     ITEM_PROBLEM = "item_problem"  # broken or wrong item, no outcome named
     POLICY_QUESTION = "policy_question"
+    REQUEST_STATUS = "request_status"  # asks what happened to an earlier request
     HUMAN_AGENT = "human_agent"  # asks to speak to a person
+    NO_REQUEST = "no_request"  # only a greeting or a thank-you
     OTHER = "other"  # understood, but not something we handle
     UNCLEAR = "unclear"  # not understood
 

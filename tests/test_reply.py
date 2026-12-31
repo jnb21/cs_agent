@@ -1,10 +1,16 @@
 import pytest
 
 from helpers import fake_client
-from reply import TEMPLATES, template_reply, write_reply
+from reply import TEMPLATES, TICKET_STATUSES, template_reply, write_reply
 from router import HandledRequest
 from schemas import Intent, Request
-from workflows.result import HandoffReason, Outcome, WorkflowResult
+from workflows.result import (
+    HandoffReason,
+    Outcome,
+    TicketStatus,
+    TicketSummary,
+    WorkflowResult,
+)
 
 
 def handled(outcome, number=None, status=None):
@@ -96,3 +102,38 @@ def test_policy_is_given_word_for_word():
     )
 
     assert template_reply([item]) == "30 days."
+
+
+@pytest.mark.parametrize("status", list(TicketStatus))
+def test_every_ticket_status_has_words(status):
+    assert status in TICKET_STATUSES
+
+
+def test_each_earlier_request_is_reported():
+    item = HandledRequest(
+        request=Request(intent=Intent.REQUEST_STATUS),
+        result=WorkflowResult(
+            outcome=Outcome.REQUEST_STATUS,
+            tickets=[
+                TicketSummary(
+                    status=TicketStatus.REJECTED,
+                    intent=Intent.REFUND,
+                    order_number="342",
+                ),
+                TicketSummary(status=TicketStatus.OPEN),
+            ],
+        ),
+    )
+
+    assert template_reply([item]) == (
+        "Your refund request about order 342 has been declined. "
+        "Your request is still waiting for a colleague."
+    )
+
+
+def test_missing_earlier_request_names_the_order_only_if_given():
+    without = template_reply([handled(Outcome.NO_EARLIER_REQUEST)])
+    with_number = template_reply([handled(Outcome.NO_EARLIER_REQUEST, "342")])
+
+    assert without == "I couldn't find an earlier request from you."
+    assert with_number == "I couldn't find an earlier request from you about order 342."

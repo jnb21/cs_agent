@@ -39,7 +39,11 @@ Choosing the intent
 - item_problem: says an item is broken, wrong or otherwise not as expected,
   without naming an outcome.
 - policy_question: asks about the store's rules, not about a specific action.
+- request_status: asks what happened to something they already asked us for,
+  such as whether a refund was approved. Not for where an order is.
 - human_agent: asks to speak to a person.
+- no_request: only a greeting, a thank-you or a goodbye, and asks for nothing.
+  If the message also asks for something, report only what it asks for.
 - other: the message is clear, but none of the intents above fit.
 - unclear: you cannot tell what the message is about.
 

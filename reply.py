@@ -6,7 +6,8 @@ import anthropic
 
 from classifier import MODEL
 from router import HandledRequest
-from workflows.result import Outcome
+from schemas import Intent
+from workflows.result import Outcome, TicketStatus, TicketSummary
 
 logger = logging.getLogger(__name__)
 
@@ -21,11 +22,35 @@ TEMPLATES = {
         "Order {number} can no longer be cancelled. Its status is: {status}. "
         "Orders can only be cancelled within 24 hours and before they ship."
     ),
+    Outcome.REQUEST_STATUS: "{tickets}",
+    Outcome.NO_EARLIER_REQUEST: "I couldn't find an earlier request from you.",
+    Outcome.NO_REQUEST: "I'm here if you need anything.",
+    Outcome.ALREADY_OPEN: (
+        "A colleague already has your request about order {number}. "
+        "It is still waiting for an answer."
+    ),
     Outcome.NEEDS_HUMAN: (
         "I've passed your request about order {number} to a colleague."
     ),
 }
 NEEDS_HUMAN_NO_NUMBER = "I've passed your message to a colleague."
+NO_EARLIER_REQUEST_FOR_ORDER = (
+    "I couldn't find an earlier request from you about order {number}."
+)
+
+TICKET_STATUSES = {
+    TicketStatus.OPEN: "is still waiting for a colleague",
+    TicketStatus.APPROVED: "has been approved",
+    TicketStatus.REJECTED: "has been declined",
+    TicketStatus.CLOSED: "has been closed by a colleague",
+}
+# Other intents are just called "request".
+REQUEST_NAMES = {
+    Intent.REFUND: "refund request",
+    Intent.RETURN: "return request",
+    Intent.REPLACEMENT: "replacement request",
+    Intent.CANCEL: "cancellation request",
+}
 
 
 def template_reply(handled: list[HandledRequest]) -> str:
@@ -40,11 +65,20 @@ def sentence_for(item: HandledRequest) -> str:
     if item.result.outcome is Outcome.NEEDS_HUMAN and number is None:
         return NEEDS_HUMAN_NO_NUMBER
     template = TEMPLATES[item.result.outcome]
+    if item.result.outcome is Outcome.NO_EARLIER_REQUEST and number is not None:
+        template = NO_EARLIER_REQUEST_FOR_ORDER
     return template.format(
         number=number,
         status=item.result.order_status,
         policy=item.result.policy,
+        tickets=" ".join(ticket_sentence(t) for t in item.result.tickets),
     )
+
+
+def ticket_sentence(ticket: TicketSummary) -> str:
+    name = REQUEST_NAMES.get(ticket.intent, "request")
+    order = f" about order {ticket.order_number}" if ticket.order_number else ""
+    return f"Your {name}{order} {TICKET_STATUSES[ticket.status]}."
 
 
 INSTRUCTIONS = """\
